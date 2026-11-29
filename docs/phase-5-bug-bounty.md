@@ -90,6 +90,8 @@ real impact, and known CVEs without proven exploitability. `ghsi h1 rules` shows
 
 ## Training route: Web Security Academy → GitHub's attack surface
 
+Full lab checklist with links: [academy-route.md](academy-route.md).
+
 Do the Apprentice labs per topic first, then Practitioner. Each topic maps to where it matters on
 GitHub.
 
