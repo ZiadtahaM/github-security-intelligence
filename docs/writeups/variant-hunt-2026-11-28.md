@@ -46,3 +46,25 @@ Honest outcome: **no clean, reportable finding.** Logged here so the next hunt s
   unguarded sinks remain.
 - Keep the credit routes that actually work flowing: Advisory Database range corrections (Track C) and the
   ElevenLabs reports in triage (Track A).
+
+## Second tier (2026-11-29): lower-star, server-exposed apps
+
+To test the "change the inputs" idea, ran the same sweep on 7 smaller apps (80–260 stars, private
+reporting on, no CodeQL): open-nvr, OpenGateLLM, os1, searxNcrawl, mkcertWeb, pictaria-server, ethibox
+(9 more databases). Same honest outcome — **no reportable finding.**
+
+- **open-nvr** (the best-looking target: an NVR with an SSO/admin surface) is as carefully hardened as the
+  first-tier apps. Its one server-side reflective-XSS hit (`routers/sso.py`) is a false positive: the
+  step-up page escapes `<`, `>`, `&` for the `<script>` JSON context and `html.escape`s the visible text —
+  CodeQL just doesn't model the `.replace()` sanitizer. Its 24 partial-SSRF hits are path-only requests to
+  the operator-configured camera / mediamtx hosts, by design. Its 30 path-injection hits operate on
+  server-managed `cam-<uuid>` directories, not attacker free-text.
+- The rest: hits in demo/example HTML (open-nvr's `examples/camera-agent`), internal tooling, or
+  `jinja2 autoescape=False` on server-rendered templates with no user sink.
+
+**Net:** 18 databases across 18 projects over two days, zero clean reportable bugs. The lower-star tier was
+not meaningfully softer than the popular one — careful authors exist at every star count, and CodeQL's
+generic suite on already-shipped code is dominated by the same two false-positive shapes (guarded path
+sinks, `shell=False` arg-lists). The next attempt should drop the generic suite entirely and instead write
+one custom query for a *specific* recently-patched CVE shape, run as multi-repo variant analysis — i.e.
+hunt a known bug's siblings, not "any finding".
