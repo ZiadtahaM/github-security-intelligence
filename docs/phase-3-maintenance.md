@@ -41,3 +41,23 @@ through across ~15 repos, each fix verified (tests, a build, or a browser proof)
 - **Secrets:** removed a hard-coded token-signing fallback secret (pinecone); stopped printing an API key
   (beehiiv).
 - Test-fixture and by-design findings were dismissed with a written justification (not just closed).
+
+## Final sweep (2026-11-30): 0 open alerts
+
+Every remaining Dependabot alert across all 168 repositories (public and private) was cleared, each fix verified:
+
+| Repo | What was done | Verified |
+|---|---|---|
+| Logistics-Master (228) | Angular 17 → 22 (`ng update` one major at a time) in both ecoload frontends; apps/yardex mirrored the tested yard-slot-sharer migration; minimatch override; yardexx overrides and a fix for a pre-existing build break | Both Angular apps build and run in Chrome (Angular 22.3.0, all tabs, no console errors); yardexx `next build` 22/22; yardex server rate-limits |
+| Fyesto web (59) | next 15.0.3 → 15.5.29 plus patched transitive packages | `npm audit` 0, build 5/5, all routes 200 |
+| cabine (20) | fflate, sharp, undici patch overrides | tests + build |
+| airtable (9 tar/minimatch) | **Dismissed as tolerable risk**: blocks-cli 3.0.3 (latest) needs tar ^6, which gets no fix; forcing tar 7 or minimatch 11 breaks it | Both breakages reproduced |
+| reviewell-ai-search-optimization | @hono/node-server 2, zod 4 overrides | 7 tests; MCP server answers over stdio and HTTP |
+| algebra-spark-learning-lab | vite, zod 4 (z.record fix); Dependabot config was `npm` for a **bun** repo | `bun run check`: 110 tests, build |
+| pcf-yard-pulse, reviewell-bv-os, YardExx, construction, shipment-exception | vitest/mocker, follow-redirects, scoped minimatch, effect, audit fixes | full CI sequences; YardExx production deploy succeeded |
+| docurelay-field | major NuGet bumps now wait for a deliberate SDK upgrade | group builds green |
+| buffer-ai-content-operations | missing Buffer CLI crashed instead of reporting (CI red since 11-07) | CI green again |
+
+Lessons kept in the scripts: lockfiles must match the CI's npm version (npm 10 on Node 22, npm 11 on Node 24);
+bun projects need Dependabot's `bun` ecosystem; a major-version override is only kept after the consuming
+tool is shown to still work.
