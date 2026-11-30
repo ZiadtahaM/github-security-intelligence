@@ -1,25 +1,36 @@
-# The vulnerable releases Dependabot never warns you about
+# The advisory says you're safe. The code says otherwise.
 
-*Draft, 2026-11-28. Status of the corrections: submitted, waiting for curator review.*
+*Draft, 2026-11-30. Corrections submitted as github/advisory-database PRs #12064 (qs), #12065 (PraisonAI), #12066 (mppx), plus round-2 #12019–#12022; all awaiting curator review.*
 
-Dependabot tells you a dependency is vulnerable when your version falls inside the advisory's
-affected range. When that range is wrong, nobody gets a warning. I went looking for one specific
-way it goes wrong, and found it four times in one afternoon, including in a critical advisory.
+Open a GitHub advisory and it shows an "Affected versions" line — the range of releases known to be
+vulnerable. People read that line to decide whether to upgrade. When it stops one release too early,
+it tells someone they're safe when they are still running the vulnerable code. I went looking for that
+specific mistake and found it several times in a day, including in `qs` — one of the most-depended-on
+packages on npm.
 
-## The pattern: a range that stops too early
+## Two ranges, and only one of them is shown
 
-A security report usually arrives with a line like "tested on 11.12.3". That becomes the
-advisory's upper bound: `<= 11.12.3`. The maintainer then ships a few more releases (features,
-other fixes) before the security fix lands in 11.16.0. The advisory ends up looking like this:
+A GitHub advisory carries the affected versions twice:
+
+- a machine-readable range (`introduced` → `fixed`) that **Dependabot** reads for its alerts, and
+- a human-readable string, `last_known_affected_version_range`, that the **advisory page displays** as
+  "Affected versions".
+
+They're meant to agree. The display string is written from whatever the reporter tested — often a line
+like "reproduced on 11.12.3", so it becomes `<= 11.12.3`. The maintainer then ships a few more releases
+before the fix lands in 11.16.0, and nobody goes back to update that string. The machine range still
+says `fixed: 11.16.0`, but the page now reads:
 
 | | Version |
 |---|---|
-| Affected | `<= 11.12.3` |
+| Affected (as displayed) | `<= 11.12.3` |
 | Patched | `11.16.0` |
-| **Not covered at all** | 11.13.0, 11.14.0, 11.15.0 |
+| **Shown as neither** | 11.13.0, 11.14.0, 11.15.0 |
 
-Those three releases are neither "affected" nor "patched". Tools that read the range, Dependabot
-included, treat them as safe. Anyone who upgraded to 11.15.0 is still vulnerable and gets no alert.
+So someone on 11.15.0 opens the advisory, sees `<= 11.12.3`, and concludes they're fine — while running
+code identical to the "affected" 11.12.3. The correction is to remove the stale display string so the
+page falls back to the accurate `< 16.0`. (Dependabot, reading the machine range, already flagged these;
+the fix is for the humans and the scanners that key off the displayed range.)
 
 ## Finding them automatically
 
@@ -37,15 +48,20 @@ manual check against the code in the published artifact before anything is submi
 
 ## What it found
 
-| Advisory | Package | Unflagged releases | Correction |
+| Advisory | Package | Shown-safe but vulnerable | Correction |
 |---|---|---|---|
-| GHSA-53v6-4h7p-p4gj | music-metadata (APEv2) | 11.13.0, 11.14.0, 11.15.0 | `<= 11.12.3` → `< 11.16.0` |
-| GHSA-jjpr-9cvf-cq55 | music-metadata (ID3v2) | 11.13.0, 11.14.0, 11.15.0 | `<= 11.12.3` → `< 11.16.0` |
+| GHSA-x5fp-wj9c-mxmx | **qs** (huge npm dep) | 6.15.4 | `<= 6.15.3` → `< 6.16.0` |
+| GHSA-hmfx-4v44-9qw9 | PraisonAI (SSRF) | 4.6.49–4.6.57 | `<= 4.6.48` → `< 4.6.58` |
 | GHSA-p6vx-979v-rg4c | seroval (**critical**) | 1.6.1 | `>= 0.12.0, <= 1.6.0` → `< 1.6.2` |
+| GHSA-53v6-4h7p-p4gj | music-metadata (APEv2) | 11.13.0–11.15.0 | `<= 11.12.3` → `< 11.16.0` |
+| GHSA-jjpr-9cvf-cq55 | music-metadata (ID3v2) | 11.13.0–11.15.0 | `<= 11.12.3` → `< 11.16.0` |
 | GHSA-4ghv-53cq-7wp3 | Home Assistant | 2026.2.2 | `< 2026.2.2` → `< 2026.2.3` |
 
-seroval has no git tags, so git ancestry couldn't answer the question. There I downloaded the npm
-tarballs of 1.6.1 and 1.6.2 and compared the code directly.
+The strongest case is **qs 6.15.4**: it was published *after* the 6.16.0 patch (on a separate 6.15
+maintenance line) and ships `lib/parse.js` identical to the "affected" 6.15.3 — the fix was never
+backported to it. I confirmed that by unpacking the published 6.15.4 and 6.16.0 tarballs and diffing
+`parseArrayValue` directly. seroval has no git tags, so there too I compared the npm tarballs of 1.6.1
+and 1.6.2 rather than trusting git ancestry.
 
 ## What it taught me: most leads are not bugs
 
