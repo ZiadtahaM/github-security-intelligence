@@ -103,11 +103,17 @@ def ecosystems_in(n: str, branch: str) -> list[tuple[str, str]]:
     if rc != 0:
         return []
     found = set()
+    paths = set(out.splitlines())
     for path in out.splitlines():
         if "node_modules/" in path or "/vendor/" in path or path.startswith("vendor/"):
             continue
         name = path.rsplit("/", 1)[-1]
         eco = MANIFESTS.get(name) or ("nuget" if name.endswith((".csproj", ".fsproj", ".sln")) else None)
+        if eco == "npm":
+            # Bun projects need Dependabot's bun ecosystem; the npm updater can't read bun.lock.
+            folder = path.rsplit("/", 1)[0] + "/" if "/" in path else ""
+            if f"{folder}bun.lock" in paths or f"{folder}bun.lockb" in paths:
+                eco = "bun"
         if eco:
             d = "/" + path.rsplit("/", 1)[0] if "/" in path else "/"
             found.add((eco, d))
