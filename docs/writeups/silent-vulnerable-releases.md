@@ -28,9 +28,11 @@ says `fixed: 11.16.0`, but the page now reads:
 | **Shown as neither** | 11.13.0, 11.14.0, 11.15.0 |
 
 So someone on 11.15.0 opens the advisory, sees `<= 11.12.3`, and concludes they're fine â€” while running
-code identical to the "affected" 11.12.3. The correction is to remove the stale display string so the
-page falls back to the accurate `< 11.16.0`. (Dependabot, reading the machine range, already flagged these;
-the fix is for the humans and the scanners that key off the displayed range.)
+code identical to the "affected" 11.12.3. The correction is to fix the stale display string so it
+covers every release before the patch: `>= 0.0.1, <= 11.15.0`. (I first proposed deleting it so the page
+falls back to `< 11.16.0`. The music-metadata maintainer asked to keep the field with the corrected value
+instead, and that is the better fix.) Dependabot, reading the machine range, already flagged these
+releases; the fix is for the humans and the scanners that key off the displayed range.
 
 `npm audit` is one of those scanners. npm's bulk advisory endpoint, which `npm audit` queries, does not
 return GHSA-p6vx-979v-rg4c (seroval, critical) for 1.6.1, nor GHSA-53v6-4h7p-p4gj / GHSA-jjpr-9cvf-cq55
@@ -66,6 +68,13 @@ maintenance line) and ships `lib/parse.js` identical to the "affected" 6.15.3 â€
 backported to it. I confirmed that by unpacking the published 6.15.4 and 6.16.0 tarballs and diffing
 `parseArrayValue` directly. seroval has no git tags, so there too I compared the npm tarballs of 1.6.1
 and 1.6.2 rather than trusting git ancestry.
+
+## How common is it?
+
+I then ran the same check over the whole database: 9,228 entries with a displayed range in seven
+ecosystems. 280 disagree with their own machine range. In 89 of them git shows the fix commit is
+missing from the releases the page calls safe, and for **60** (4 critical, 20 high) the code at the tag
+confirms it. Method, limits and the full list: [`docs/research/stale-range-census.md`](../research/stale-range-census.md).
 
 ## What it taught me: most leads are not bugs
 
