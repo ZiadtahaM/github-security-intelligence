@@ -27,6 +27,9 @@ Append the `owner/repo` lines to `python-archive-apps.txt` (or a copy).
 
 ## 2. Run MRVA in VS Code
 
+> **Click-by-click walkthrough:** see [`VSCODE-MRVA.md`](VSCODE-MRVA.md) for the full
+> first-time setup (extension, controller repo, repo list, run, export). Short version:
+
 1. Install the **CodeQL** extension and clone this repo so the extension sees
    `codeql/python/qlpack.yml` (it is already MRVA-ready — `library: false`, pinned deps).
 2. Create a variant-analysis repository list from `python-archive-apps.txt`
