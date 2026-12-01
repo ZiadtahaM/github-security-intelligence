@@ -40,7 +40,7 @@ what variant analysis is for.
 
 | Query | Kind | What it finds |
 |-------|------|---------------|
-| `UnsafeZipExtract.ql` | path-problem | **Hand-rolled** extraction only: a member name from `namelist()` / `infolist()` / `ZipInfo.filename` that flows into an `os.path.join()` or `open()` path, bypassing the safe `extractall()`. That is where real Python Zip Slip lives. |
+| `UnsafeZipExtract.ql` | path-problem | **Hand-rolled** extraction only: a member name from `namelist()` / `infolist()` / `ZipInfo.filename` that flows (through `os.path.join()`) into an `open(...)` write, bypassing the safe `extractall()`. That is where real Python Zip Slip lives. |
 
 `extractall()` / `extract()` are deliberately **not** sinks here, so the safe idiom is
 never flagged.
