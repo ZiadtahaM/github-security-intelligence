@@ -35,6 +35,21 @@ projects have not migrated, so this is a textbook variant-analysis target.
 - `codeql/python/UntrustedTarExtract.ql` — the sniper: only extractions reachable from a
   remote/user-controlled source. Every hit is a candidate vulnerability.
 
+### Why there is no equivalent `zipfile.extractall` query
+
+The obvious "do the same for zip" instinct is wrong, and checking it is the method
+working as intended. Python's `zipfile.ZipFile.extractall()` / `extract()` **already
+sanitize** member names — they strip `..` and absolute paths and write symlink members
+as plain files (verified: a `../../marker` member and a unix-symlink member both stay
+inside the destination on 3.15). A query that flagged every `zipfile.extractall()` would
+therefore be almost all false positives — exactly the noise this method exists to avoid.
+
+The real Python Zip Slip lives in **hand-rolled extraction** that bypasses that
+sanitization: reading `namelist()` / `ZipInfo.filename` and building the destination path
+by hand (`open(os.path.join(dest, name), "wb")`). `UnsafeZipExtract.ql` targets precisely
+that pattern and treats `extractall()` as safe. Lesson: confirm the "safe default"
+actually is unsafe before you build a corpus-wide query around it.
+
 Corpus selection uses GitHub code search to find Python projects that extract an
 **uploaded or downloaded** archive (co-locating `extractall` with `request.files`,
 `UploadFile`, `requests.get`, `urlretrieve`). CTF challenges, deliberately-vulnerable

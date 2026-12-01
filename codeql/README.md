@@ -29,6 +29,22 @@ The API-graph typing means a `.extractall()` on a non-`tarfile` object (e.g. a z
 helper or an unrelated class) is **not** flagged, and an extraction that passes
 `filter="data"` / `filter=tarfile.data_filter` is correctly treated as safe.
 
+## `python/` — Zip Slip (manual extraction only)
+
+Unlike `tarfile`, Python's `zipfile.ZipFile.extractall()` / `extract()` **already
+sanitize** member names — they strip `..` components and absolute paths, and write
+symlink members as plain files. (Verified empirically: a `../../x` member and a symlink
+member both stay inside the destination.) So a query that flagged every
+`zipfile.extractall()` would be almost pure false positives, which is the opposite of
+what variant analysis is for.
+
+| Query | Kind | What it finds |
+|-------|------|---------------|
+| `UnsafeZipExtract.ql` | path-problem | **Hand-rolled** extraction only: a member name from `namelist()` / `infolist()` / `ZipInfo.filename` that flows into an `os.path.join()` or `open()` path, bypassing the safe `extractall()`. That is where real Python Zip Slip lives. |
+
+`extractall()` / `extract()` are deliberately **not** sinks here, so the safe idiom is
+never flagged.
+
 ## Run it locally
 
 ```bash
