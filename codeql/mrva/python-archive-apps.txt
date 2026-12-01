@@ -26,3 +26,7 @@ bihealth/scelvis
 Josh-XT/AGiXT
 ivansaul/terabox_downloader
 cornradio/Lan-clip
+
+# --- added 2026-12-01 from a fresh GitHub code-search round (unverified leads) ---
+shellphish/artiphishell
+LazyAGI/LazyCraft
