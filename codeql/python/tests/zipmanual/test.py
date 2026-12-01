@@ -1,17 +1,17 @@
 import os, zipfile
-from flask import Flask, request
-app = Flask(__name__)
 
-@app.route("/u", methods=["POST"])
-def manual(dest):
-    f = request.files["a"]
-    with zipfile.ZipFile(f.stream) as z:
+
+def manual(zip_path, dest):
+    # Hand-rolled extraction: member name from the archive builds the write
+    # path directly, bypassing zipfile's own sanitization. The query's source
+    # is the zip member (namelist), so no HTTP/remote source is needed here.
+    with zipfile.ZipFile(zip_path) as z:
         for name in z.namelist():
             target = os.path.join(dest, name)      # flagged: manual extraction
             with open(target, "wb") as out:        # flagged: open on built path
                 out.write(z.read(name))
-    return "ok"
 
-def safe_extractall(path, dest):
-    with zipfile.ZipFile(path) as z:
+
+def safe_extractall(zip_path, dest):
+    with zipfile.ZipFile(zip_path) as z:
         z.extractall(dest)                          # NOT flagged: stdlib sanitizes
